@@ -1,0 +1,43 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v2
+
+    - name: Set up SSH
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+    - name: Debug SSH
+      run: |
+        ssh -o StrictHostKeyChecking=no dextro@secureterminal.deepthinking.dev "echo 'SSH connection successful'"
+
+    - name: Deploy to server
+      run: |
+        ssh -o StrictHostKeyChecking=no dextro@secureterminal.deepthinking.dev "
+          sudo chown -R dextro /apps/cutcalendar &&
+          sudo chown -R dextro /apps/cutcalendar/.git &&
+          sudo chown -R dextro /apps/cutcalendar/sinit.sh &&
+          sudo chown -R dextro /apps/cutcalendar/start.sh &&
+          sudo chown -R dextro /apps/cutcalendar/stop.sh &&
+          git config --global --add safe.directory /apps/cutcalendar &&
+          cd /apps/cutcalendar &&
+          chmod +x sinit.sh start.sh stop.sh &&
+          ./sinit.sh &&
+          ./stop.sh &&
+          git reset --hard HEAD &&
+          git pull &&
+          chmod +x start.sh &&
+          ./start.sh
+        "

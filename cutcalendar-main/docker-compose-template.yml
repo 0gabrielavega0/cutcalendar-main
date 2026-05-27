@@ -1,0 +1,21 @@
+services:
+  $APP_NAME:
+    container_name: $APP_NAME
+    image: $APP_NAME
+    restart: always
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 9004
+    ports:
+      - 9004:9004
+    networks:
+      - core_network
+
+networks:
+  core_network:
+    name: core_network
+    driver: bridge
+  
